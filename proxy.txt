@@ -1,0 +1,17 @@
+# File proxy.txt - Danh sách proxy
+# Format: ip:port hoặc username:password@ip:port
+# Một proxy mỗi dòng
+
+# Ví dụ proxy HTTP (thay bằng proxy thật của bạn)
+123.456.789.10:8080
+192.168.1.100:3128
+proxy.example.com:8080
+
+# Ví dụ proxy có authentication
+# username:password@123.456.789.11:8080
+
+# Proxy SOCKS (nếu hỗ trợ)
+# socks5://123.456.789.12:1080
+
+# Ghi chú: Thay thế các địa chỉ IP trên bằng proxy thật của bạn
+# Bỏ dấu # ở đầu dòng để kích hoạt proxy đó
