@@ -29,6 +29,45 @@ from datetime import datetime, timedelta
 from uavip import post_with_proxy, get_with_proxy, options_with_proxy, make_request_with_proxy, reload_proxies, get_proxy_count
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
+# Helper functions that were missing
+def generate_random_name():
+    names = ["Nguyen Van A", "Le Thi B", "Tran Van C", "Pham Thi D", "Hoang Van E"]
+    return random.choice(names)
+
+def generate_random_user_agent():
+    agents = [
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/115.0"
+    ]
+    return random.choice(agents)
+
+def generate_signature_timestamp():
+    return str(int(time.time()))
+
+def generate_device_id():
+    return ''.join(random.choices(string.ascii_letters + string.digits, k=16))
+
+def generate_random_email():
+    domains = ["gmail.com", "yahoo.com", "outlook.com"]
+    name = ''.join(random.choices(string.ascii_lowercase, k=8))
+    return f"{name}@{random.choice(domains)}"
+
+def generate_random_birthday():
+    year = random.randint(1980, 2000)
+    month = random.randint(1, 12)
+    day = random.randint(1, 28)
+    return f"{day:02d}/{month:02d}/{year}"
+
+def generate_random_password():
+    return ''.join(random.choices(string.ascii_letters + string.digits, k=12))
+
+def generate_store_token():
+    return ''.join(random.choices(string.ascii_letters + string.digits, k=32))
+
+def generate_random_preferences():
+    return {"theme": "default", "notifications": True}
+
 def dvcd(phone):
     cookies = {
         'laravel_session': '7FpvkrZLiG7g6Ine7Pyrn2Dx7QPFFWGtDoTvToW2',
