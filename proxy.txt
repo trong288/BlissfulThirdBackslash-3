@@ -1,32 +1,36 @@
+
 # File proxy.txt - Danh sách proxy
 # Format: ip:port hoặc username:password@ip:port
 # Một proxy mỗi dòng
 
-# Ví dụ proxy HTTP (thay bằng proxy thật của bạn)
-123.456.789.10:8080
-192.168.1.100:3128
+# Ví dụ proxy HTTP cơ bản (thay bằng proxy thật)
+8.8.8.8:8080
+1.1.1.1:3128
 proxy.example.com:8080
 
-    ("142.111.48.253", 7030, "trong288", "trong2808"),
-    ("198.23.239.134", 6540, "trong288", "trong2808"),
-    ("45.38.107.97", 6014, "trong288", "trong2808"),
-    ("107.172.163.27", 6543, "trong288", "trong2808"),
-    ("64.137.96.74", 6641, "trong288", "trong2808"),
-    ("154.203.43.247", 5536, "trong288", "trong2808"),
-    ("84.247.60.125", 6095, "trong288", "trong2808"),
-    ("216.10.27.159", 6837, "trong288", "trong2808"),
-    ("142.111.67.146", 5611, "trong288", "trong2808"),
-    ("142.111.48.253", 7030, "dkjcpdwl", "rhx9ae0ogpck"),
-    ("142.147.128.93", 6593, "dkjcpdwl", "rhx9ae0ogpck"),
+# Proxy với authentication
+trong288:trong2808@142.111.48.253:7030
+trong288:trong2808@198.23.239.134:6540
+trong288:trong2808@45.38.107.97:6014
+trong288:trong2808@107.172.163.27:6543
+trong288:trong2808@64.137.96.74:6641
+trong288:trong2808@154.203.43.247:5536
+trong288:trong2808@84.247.60.125:6095
+trong288:trong2808@216.10.27.159:6837
+trong288:trong2808@142.111.67.146:5611
 
-# Proxy SOCKS (nếu hỗ trợ)
-    ("127.0.0.1", 1080),   # Tor default
-    ("127.0.0.1", 9050),
-    ("127.0.0.1", 9052),
-    ("127.0.0.1", 10050),   # Tor default
-    ("127.0.0.1", 10051),
-    ("127.0.0.1", 10052),
-    ("127.0.0.1", 10053),
+# Proxy với authentication khác
+dkjcpdwl:rhx9ae0ogpck@142.111.48.253:7030
+dkjcpdwl:rhx9ae0ogpck@142.147.128.93:6593
+
+# Local SOCKS proxy (Tor)
+socks5://127.0.0.1:1080
+socks5://127.0.0.1:9050
+socks5://127.0.0.1:9052
+socks5://127.0.0.1:10050
+socks5://127.0.0.1:10051
+socks5://127.0.0.1:10052
+socks5://127.0.0.1:10053
 
 # Ghi chú: Thay thế các địa chỉ IP trên bằng proxy thật của bạn
 # Bỏ dấu # ở đầu dòng để kích hoạt proxy đó
