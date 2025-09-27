@@ -44,8 +44,11 @@ class ProxyManager:
             ("142.111.67.146", 5611, "trong288", "trong2808", "socks5"),
             ("142.111.48.253", 7030, "dkjcpdwl", "rhx9ae0ogpck", "socks5"),
             ("142.147.128.93", 6593, "dkjcpdwl", "rhx9ae0ogpck", "socks5"),
-            
-            # Tor SOCKS5 proxies (no auth needed)
+        
+        self.load_proxies()
+
+    def detect_proxy_type(self, host: str, port: int) -> str
+           # Tor SOCKS5 proxies (no auth needed)
             ("127.0.0.1", 1080, None, None, "tor"),
             ("127.0.0.1", 9050, None, None, "tor"), 
             ("127.0.0.1", 9052, None, None, "tor"),
@@ -54,23 +57,6 @@ class ProxyManager:
             ("127.0.0.1", 10052, None, None, "tor"),
             ("127.0.0.1", 10053, None, None, "tor"),
         ]
-        
-        self.load_proxies()
-
-    def detect_proxy_type(self, host: str, port: int) -> str:
-        """
-        Tự động nhận diện loại proxy
-        
-        Args:
-            host (str): Địa chỉ IP
-            port (int): Port
-            
-        Returns:
-            str: Loại proxy (http, socks5, tor)
-        """
-        # Tor proxy thường dùng các port này
-        tor_ports = [1080, 9050, 9051, 9052, 9150, 10050, 10051, 10052, 10053]
-        
         if host in ["127.0.0.1", "localhost"] and port in tor_ports:
             return "tor"
         elif port in [1080, 1081, 9050, 9051]:  # Thường là SOCKS ports
