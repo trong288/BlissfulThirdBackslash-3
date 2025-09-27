@@ -23,79 +23,183 @@ class ProxyManager:
         Khởi tạo ProxyManager với file proxy
         
         Args:
-            proxy_file (str): Đường dẫn đến file chứa danh sách proxy
+            proxy_file (str): Đường dẫn file chứa danh sách proxy
         """
         self.proxy_file = proxy_file
         self.proxies = []
         self.current_proxy_index = 0
         self.lock = threading.Lock()
+        
+        # Danh sách proxy mặc định - sẽ load từ file hoặc dùng default
+        self.default_proxies = [
+            # SOCKS5 proxies with auth
+            ("142.111.48.253", 7030, "trong288", "trong2808", "socks5"),
+            ("198.23.239.134", 6540, "trong288", "trong2808", "socks5"),
+            ("45.38.107.97", 6014, "trong288", "trong2808", "socks5"),
+            ("107.172.163.27", 6543, "trong288", "trong2808", "socks5"),
+            ("64.137.96.74", 6641, "trong288", "trong2808", "socks5"),
+            ("154.203.43.247", 5536, "trong288", "trong2808", "socks5"),
+            ("84.247.60.125", 6095, "trong288", "trong2808", "socks5"),
+            ("216.10.27.159", 6837, "trong288", "trong2808", "socks5"),
+            ("142.111.67.146", 5611, "trong288", "trong2808", "socks5"),
+            ("142.111.48.253", 7030, "dkjcpdwl", "rhx9ae0ogpck", "socks5"),
+            ("142.147.128.93", 6593, "dkjcpdwl", "rhx9ae0ogpck", "socks5"),
+            
+            # Tor SOCKS5 proxies (no auth needed)
+            ("127.0.0.1", 1080, None, None, "tor"),
+            ("127.0.0.1", 9050, None, None, "tor"), 
+            ("127.0.0.1", 9052, None, None, "tor"),
+            ("127.0.0.1", 10050, None, None, "tor"),
+            ("127.0.0.1", 10051, None, None, "tor"),
+            ("127.0.0.1", 10052, None, None, "tor"),
+            ("127.0.0.1", 10053, None, None, "tor"),
+        ]
+        
         self.load_proxies()
-    
-    def load_proxies(self) -> None:
+
+    def detect_proxy_type(self, host: str, port: int) -> str:
         """
-        Tải danh sách proxy từ file txt
-        Format proxy trong file: 
-        - ip:port
-        - username:password@ip:port
-        - http://ip:port
-        - http://username:password@ip:port
+        Tự động nhận diện loại proxy
+        
+        Args:
+            host (str): Địa chỉ IP
+            port (int): Port
+            
+        Returns:
+            str: Loại proxy (http, socks5, tor)
         """
+        # Tor proxy thường dùng các port này
+        tor_ports = [1080, 9050, 9051, 9052, 9150, 10050, 10051, 10052, 10053]
+        
+        if host in ["127.0.0.1", "localhost"] and port in tor_ports:
+            return "tor"
+        elif port in [1080, 1081, 9050, 9051]:  # Thường là SOCKS ports
+            return "socks5"
+        else:
+            return "http"
+
+    def format_proxy(self, proxy_data) -> Optional[Dict[str, str]]:
+        """
+        Chuyển đổi proxy thành format dict cho requests với hỗ trợ SOCKS5/Tor đúng cách
+        
+        Args:
+            proxy_data: Có thể là string hoặc tuple (host, port, user, pass, type)
+            
+        Returns:
+            Dict[str, str]: Dictionary với format cho requests
+        """
+        try:
+            if isinstance(proxy_data, str):
+                # Xử lý string format
+                proxy_string = proxy_data.strip()
+                
+                # Nếu đã có protocol, giữ nguyên
+                if proxy_string.startswith(('http://', 'https://', 'socks4://', 'socks5://', 'socks5h://')):
+                    return {
+                        'http': proxy_string,
+                        'https': proxy_string
+                    }
+                
+                # Parse ip:port hoặc user:pass@ip:port
+                if '@' in proxy_string:
+                    auth_part, ip_port = proxy_string.split('@', 1)
+                    ip, port = ip_port.split(':')
+                    user, password = auth_part.split(':')
+                    proxy_type = self.detect_proxy_type(ip, int(port))
+                else:
+                    ip, port = proxy_string.split(':')
+                    user = password = None
+                    proxy_type = self.detect_proxy_type(ip, int(port))
+                
+                return self._build_proxy_url(ip, int(port), user, password, proxy_type)
+                
+            elif isinstance(proxy_data, tuple) and len(proxy_data) >= 4:
+                # Xử lý tuple format (host, port, user, pass, [type])
+                host, port, user, password = proxy_data[:4]
+                proxy_type = proxy_data[4] if len(proxy_data) > 4 else self.detect_proxy_type(host, port)
+                
+                return self._build_proxy_url(host, port, user, password, proxy_type)
+            
+            return None
+            
+        except Exception as e:
+            print(f"Lỗi format proxy {proxy_data}: {e}")
+            return None
+
+    def _build_proxy_url(self, host: str, port: int, user: str, password: str, proxy_type: str) -> Dict[str, str]:
+        """
+        Xây dựng URL proxy đúng format cho từng loại
+        
+        Args:
+            host (str): Host
+            port (int): Port  
+            user (str): Username (có thể None)
+            password (str): Password (có thể None)
+            proxy_type (str): Loại proxy
+            
+        Returns:
+            Dict[str, str]: Dictionary proxy URL
+        """
+        if proxy_type in ["tor", "socks5"]:
+            # Sử dụng socks5h:// để DNS resolve qua proxy (quan trọng cho Tor)
+            if user and password:
+                proxy_url = f"socks5h://{user}:{password}@{host}:{port}"
+            else:
+                proxy_url = f"socks5h://{host}:{port}"
+        elif proxy_type == "socks4":
+            if user and password:
+                proxy_url = f"socks4://{user}:{password}@{host}:{port}"
+            else:
+                proxy_url = f"socks4://{host}:{port}"
+        else:  # HTTP/HTTPS
+            if user and password:
+                proxy_url = f"http://{user}:{password}@{host}:{port}"
+            else:
+                proxy_url = f"http://{host}:{port}"
+        
+        return {
+            'http': proxy_url,
+            'https': proxy_url
+        }
+
+    def load_proxies(self):
+        """
+        Tải danh sách proxy từ file hoặc sử dụng default
+        """
+        self.proxies = []
+        
+        # Thử load từ file trước
         try:
             with open(self.proxy_file, 'r', encoding='utf-8') as f:
                 lines = f.readlines()
-            
-            self.proxies = []
+                
             for line in lines:
                 line = line.strip()
-                if line and not line.startswith('#'):  # Bỏ qua dòng trống và comment
-                    proxy = self.format_proxy(line)
-                    if proxy:
-                        self.proxies.append(proxy)
-            
-            print(f"Đã tải {len(self.proxies)} proxy từ {self.proxy_file}")
-            
-        except FileNotFoundError:
-            print(f"Không tìm thấy file {self.proxy_file}. Chạy mà không sử dụng proxy.")
-            self.proxies = []
-        except Exception as e:
-            print(f"Lỗi khi tải proxy: {e}")
-            self.proxies = []
-    
-    def format_proxy(self, proxy_string: str) -> Optional[Dict[str, str]]:
-        """
-        Chuyển đổi chuỗi proxy thành format dict cho requests
-        
-        Args:
-            proxy_string (str): Chuỗi proxy từ file
-            
-        Returns:
-            Dict[str, str]: Dictionary với format {'http': 'proxy_url', 'https': 'proxy_url'}
-        """
-        try:
-            # Nếu đã có protocol
-            if proxy_string.startswith(('http://', 'https://', 'socks4://', 'socks5://')):
-                return {
-                    'http': proxy_string,
-                    'https': proxy_string
-                }
-            
-            # Nếu chỉ có ip:port hoặc username:password@ip:port
-            if '@' in proxy_string:
-                # Format: username:password@ip:port
-                auth_part, ip_port = proxy_string.split('@')
-                proxy_url = f"http://{auth_part}@{ip_port}"
+                if line and not line.startswith('#'):
+                    proxy_dict = self.format_proxy(line)
+                    if proxy_dict:
+                        self.proxies.append(proxy_dict)
+                        
+            if self.proxies:
+                print(f"Đã tải {len(self.proxies)} proxy từ {self.proxy_file}")
+                print(f"🔗 Đã tải {len(self.proxies)} proxy từ file {self.proxy_file}")
             else:
-                # Format: ip:port
-                proxy_url = f"http://{proxy_string}"
+                raise FileNotFoundError("File proxy trống")
+                
+        except FileNotFoundError:
+            # Nếu không có file, dùng default proxies
+            for proxy_tuple in self.default_proxies:
+                proxy_dict = self.format_proxy(proxy_tuple)
+                if proxy_dict:
+                    self.proxies.append(proxy_dict)
             
-            return {
-                'http': proxy_url,
-                'https': proxy_url
-            }
-            
-        except Exception as e:
-            print(f"Lỗi format proxy {proxy_string}: {e}")
-            return None
+            print(f"Đã tải {len(self.proxies)} proxy mặc định")
+            print(f"🔗 Đã tải {len(self.proxies)} proxy mặc định")
+        
+        if self.proxies:
+            print("✅ Proxy đã sẵn sàng sử dụng!")
+        else:
+            print("❌ Không có proxy nào khả dụng!")
     
     def get_random_proxy(self) -> Optional[Dict[str, str]]:
         """
@@ -127,7 +231,7 @@ class ProxyManager:
     
     def test_proxy(self, proxy: Dict[str, str], timeout: int = 10) -> bool:
         """
-        Test xem proxy có hoạt động không
+        Test xem proxy có hoạt động không - hỗ trợ HTTP, SOCKS5 và Tor
         
         Args:
             proxy (Dict[str, str]): Dictionary proxy
@@ -137,13 +241,38 @@ class ProxyManager:
             bool: True nếu proxy hoạt động, False nếu không
         """
         try:
-            response = requests.get(
-                'http://httpbin.org/ip', 
-                proxies=proxy, 
-                timeout=timeout
-            )
-            return response.status_code == 200
-        except:
+            proxy_url = proxy.get('http', '')
+            
+            # Đối với SOCKS5/Tor, test với HTTPS để đảm bảo hoạt động đúng
+            if proxy_url.startswith(('socks5', 'socks4')):
+                # Test với HTTPS endpoint để đảm bảo SOCKS proxy hoạt động
+                test_urls = [
+                    'https://httpbin.org/ip',
+                    'https://api.ipify.org?format=json',
+                    'http://httpbin.org/ip'  # Fallback HTTP
+                ]
+            else:
+                # HTTP proxy test với cả HTTP và HTTPS
+                test_urls = [
+                    'http://httpbin.org/ip',
+                    'https://httpbin.org/ip'
+                ]
+            
+            for test_url in test_urls:
+                try:
+                    response = requests.get(
+                        test_url,
+                        proxies=proxy,
+                        timeout=timeout,
+                        verify=False  # Tắt SSL verify cho test nhanh
+                    )
+                    if response.status_code == 200:
+                        return True
+                except:
+                    continue
+                    
+            return False
+        except Exception as e:
             return False
     
     def get_working_proxy(self, timeout: int = 10) -> Optional[Dict[str, str]]:
@@ -299,21 +428,9 @@ def reload_proxies():
     proxy_manager.load_proxies()
 
 def get_proxy_count() -> int:
-    """
-    Lấy số lượng proxy hiện có
-    
-    Returns:
-        int: Số lượng proxy
-    """
     return len(proxy_manager.proxies)
 
 def set_proxy_file(file_path: str):
-    """
-    Thay đổi file proxy và tải lại
-    
-    Args:
-        file_path (str): Đường dẫn đến file proxy mới
-    """
     proxy_manager.proxy_file = file_path
     proxy_manager.load_proxies()
 
@@ -491,7 +608,7 @@ class SuperRandomHeaders:
         token_json = json.dumps(token_data, separators=(',', ':'))
         return urllib.parse.quote(token_json, safe='')
     
-    def generate_realistic_headers(self, target_url='https://vietloan.vn'):
+    def generate_realistic_headers(self):
         """Generate super realistic headers"""
         user_agent = random.choice(self.user_agents)
         accept_language = random.choice(self.accept_languages)
@@ -528,7 +645,6 @@ class SuperRandomHeaders:
                 'no-cache, no-store, must-revalidate'
             ]),
             'content-type': 'application/x-www-form-urlencoded; charset=UTF-8',
-            'origin': 'https://vietloan.vn',
             'pragma': 'no-cache',
             'priority': random.choice(['u=1, i', 'u=0, i', 'u=2, i']),
             'referer': '',
@@ -569,36 +685,3 @@ class SuperRandomHeaders:
 # Khởi tạo SuperRandomHeaders global
 header_generator = SuperRandomHeaders()
 
-# Helper functions that were missing
-def generate_random_name():
-    names = ["Nguyen Van A", "Le Thi B", "Tran Van C", "Pham Thi D", "Hoang Van E"]
-    return random.choice(names)
-
-def generate_random_user_agent():
-    return header_generator.user_agents[random.randint(0, len(header_generator.user_agents) - 1)]
-
-def generate_signature_timestamp():
-    return str(int(time.time()))
-
-def generate_device_id():
-    return ''.join(random.choices(string.ascii_letters + string.digits, k=16))
-
-def generate_random_email():
-    domains = ["gmail.com", "yahoo.com", "outlook.com"]
-    name = ''.join(random.choices(string.ascii_lowercase, k=8))
-    return f"{name}@{random.choice(domains)}"
-
-def generate_random_birthday():
-    year = random.randint(1980, 2000)
-    month = random.randint(1, 12)
-    day = random.randint(1, 28)
-    return f"{day:02d}/{month:02d}/{year}"
-
-def generate_random_password():
-    return ''.join(random.choices(string.ascii_letters + string.digits, k=12))
-
-def generate_store_token():
-    return ''.join(random.choices(string.ascii_letters + string.digits, k=32))
-
-def generate_random_preferences():
-    return {"theme": "default", "notifications": True}
