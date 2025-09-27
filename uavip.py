@@ -1,3 +1,4 @@
+
 import requests
 import random
 import threading
@@ -44,11 +45,7 @@ class ProxyManager:
             ("142.111.67.146", 5611, "trong288", "trong2808", "socks5"),
             ("142.111.48.253", 7030, "dkjcpdwl", "rhx9ae0ogpck", "socks5"),
             ("142.147.128.93", 6593, "dkjcpdwl", "rhx9ae0ogpck", "socks5"),
-        
-        self.load_proxies()
-
-    def detect_proxy_type(self, host: str, port: int) -> str
-           # Tor SOCKS5 proxies (no auth needed)
+            # Tor SOCKS5 proxies (no auth needed)
             ("127.0.0.1", 1080, None, None, "tor"),
             ("127.0.0.1", 9050, None, None, "tor"), 
             ("127.0.0.1", 9052, None, None, "tor"),
@@ -57,6 +54,23 @@ class ProxyManager:
             ("127.0.0.1", 10052, None, None, "tor"),
             ("127.0.0.1", 10053, None, None, "tor"),
         ]
+        
+        self.load_proxies()
+
+    def detect_proxy_type(self, host: str, port: int) -> str:
+        """
+        Phát hiện loại proxy dựa trên host và port
+        
+        Args:
+            host (str): Địa chỉ host
+            port (int): Số port
+            
+        Returns:
+            str: Loại proxy (tor, socks5, http)
+        """
+        # Các port thường dùng cho Tor
+        tor_ports = [1080, 9050, 9051, 9052, 10050, 10051, 10052, 10053]
+        
         if host in ["127.0.0.1", "localhost"] and port in tor_ports:
             return "tor"
         elif port in [1080, 1081, 9050, 9051]:  # Thường là SOCKS ports
@@ -167,7 +181,6 @@ class ProxyManager:
                         self.proxies.append(proxy_dict)
                         
             if self.proxies:
-                print(f"Đã tải {len(self.proxies)} proxy từ {self.proxy_file}")
                 print(f"🔗 Đã tải {len(self.proxies)} proxy từ file {self.proxy_file}")
             else:
                 raise FileNotFoundError("File proxy trống")
@@ -179,7 +192,6 @@ class ProxyManager:
                 if proxy_dict:
                     self.proxies.append(proxy_dict)
             
-            print(f"Đã tải {len(self.proxies)} proxy mặc định")
             print(f"🔗 Đã tải {len(self.proxies)} proxy mặc định")
         
         if self.proxies:
@@ -670,4 +682,3 @@ class SuperRandomHeaders:
 
 # Khởi tạo SuperRandomHeaders global
 header_generator = SuperRandomHeaders()
-
