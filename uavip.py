@@ -448,34 +448,112 @@ def set_proxy_file(file_path: str):
 
 
 class SuperRandomHeaders:
-    """Generator cho headers và cookies siêu random và realistic với auto-detection"""
+    """Generator cho headers và cookies siêu random và realistic với auto-detection - Tấm chắn bảo vệ ẩn danh"""
     
     def __init__(self):
-        # Map các domain với headers/cookies đặc biệt
+        # Map các domain với headers/cookies đặc biệt - MỞ RỘNG THÊM NHIỀU DOMAIN
         self.domain_configs = {
             'vietloan.vn': {
-                'required_headers': ['authority', 'origin', 'referer'],
-                'required_cookies': ['XSRF-TOKEN', 'sessionid', 'utm_uid'],
+                'required_headers': ['authority', 'origin', 'referer', 'x-csrf-token', 'x-xsrf-token'],
+                'required_cookies': ['XSRF-TOKEN', 'sessionid', 'utm_uid', 'laravel_session', '_token'],
                 'content_type': 'application/x-www-form-urlencoded; charset=UTF-8'
             },
             'takomo.vn': {
-                'required_headers': ['authority', 'accept', 'content-type'],
-                'required_cookies': ['_cabinet_key'],
+                'required_headers': ['authority', 'accept', 'content-type', 'authorization'],
+                'required_cookies': ['_cabinet_key', '__sbref'],
                 'content_type': 'application/json;charset=UTF-8'
             },
             'viettelpay.vn': {
-                'required_headers': ['product', 'authority-party', 'channel', 'type-os'],
+                'required_headers': ['product', 'authority-party', 'channel', 'type-os', 'app-version', 'imei', 'x-request-id'],
+                'required_cookies': ['device_id', 'session_token'],
                 'content_type': 'application/json; charset=UTF-8'
             },
             'fptplay.net': {
-                'required_headers': ['x-did'],
+                'required_headers': ['x-did', 'client-id', 'device-id'],
+                'required_cookies': ['fpt_uuid', 'device_token'],
                 'content_type': 'application/json; charset=UTF-8'
             },
             'api.ahamove.com': {
-                'required_headers': ['content-type'],
+                'required_headers': ['content-type', 'x-ahamove-platform', 'x-ahamove-version'],
+                'required_cookies': ['ahamove_session', 'device_uuid'],
+                'content_type': 'application/json;charset=UTF-8'
+            },
+            'fptshop.com.vn': {
+                'required_headers': ['x-requested-with', 'content-type'],
+                'required_cookies': ['fpt_uuid', 'log_session', 'ajs_group_id'],
+                'content_type': 'application/x-www-form-urlencoded; charset=UTF-8'
+            },
+            'concung.com': {
+                'required_headers': ['x-requested-with', 'content-type'],
+                'required_cookies': ['PHPSESSID', 'statictoken', 'captcha_key'],
+                'content_type': 'application/x-www-form-urlencoded; charset=UTF-8'
+            },
+            'vayvnd.vn': {
+                'required_headers': ['site-id', 'content-type'],
+                'required_cookies': ['_gcl_aw', '_gcl_au', 'trackingId'],
+                'content_type': 'application/json; charset=utf-8'
+            },
+            'dienmayxanh.com': {
+                'required_headers': ['x-requested-with', '__RequestVerificationToken'],
+                'required_cookies': ['DMX_Personal', 'DMX_View', '__RequestVerificationToken'],
+                'content_type': 'application/x-www-form-urlencoded; charset=UTF-8'
+            },
+            'vietteltelecom.vn': {
+                'required_headers': ['X-CSRF-TOKEN', 'content-type'],
+                'required_cookies': ['laravel_session', 'XSRF-TOKEN'],
                 'content_type': 'application/json;charset=UTF-8'
             }
         }
+        
+        # THÊM DEFENSIVE HEADERS - Tấm chắn bảo vệ mạnh mẽ
+        self.defensive_headers = [
+            'x-forwarded-for',
+            'x-real-ip', 
+            'x-forwarded-proto',
+            'x-forwarded-host',
+            'x-client-ip',
+            'x-remote-ip',
+            'x-originating-ip',
+            'x-cluster-client-ip',
+            'cf-connecting-ip',
+            'true-client-ip',
+            'x-device-id',
+            'x-session-id',
+            'x-request-signature',
+            'x-api-version',
+            'x-client-version',
+            'x-app-version',
+            'x-platform',
+            'x-os-version',
+            'x-device-model',
+            'x-screen-resolution'
+        ]
+        
+        # THÊM STEALTH COOKIES - Cookies ẩn danh
+        self.stealth_cookies = [
+            '__cf_bm',
+            '__cfruid', 
+            'cf_clearance',
+            '_cfuvid',
+            '__ddg1',
+            '__ddg2',
+            '_pk_id',
+            '_pk_ses',
+            '_pk_ref',
+            '_hjSessionUser',
+            '_hjSession',
+            '_hjIncludedInSessionSample',
+            '_hjFirstSeen',
+            '_hjAbsoluteSessionInProgress',
+            'mousestats_vi',
+            'mousestats_si',
+            'ab.storage.deviceId',
+            'con.ses.id',
+            'con.unl.usr.id',
+            'con.unl.cli.id',
+            'desapp',
+            'SERVERID'
+        ]
         
         self.user_agents = [
             # Chrome Windows
@@ -576,7 +654,7 @@ class SuperRandomHeaders:
         ]
     
     def generate_realistic_cookies(self):
-        """Generate realistic cookies"""
+        """Generate realistic cookies - TĂNG CƯỜNG BẢO VỆ ẨN DANH"""
         now_timestamp = int(time.time())
         random_id = str(uuid.uuid4())
         session_id = hashlib.md5(f"{random_id}{now_timestamp}".encode()).hexdigest()
@@ -586,20 +664,47 @@ class SuperRandomHeaders:
         ga_id = f"GA1.2.{random.randint(1000000000, 9999999999)}.{now_timestamp - random.randint(86400, 2592000)}"
         gid = f"GA1.2.{random.randint(100000000, 999999999)}.{now_timestamp - random.randint(0, 86400)}"
         
+        # COOKIES CƠ BẢN - Luôn có
         cookies = {
             '_fbp': fbp,
             '_gcl_au': f'1.1.{random.randint(100000000, 999999999)}.{now_timestamp - random.randint(1, 86400)}',
+            '_gcl_aw': f'GCL.{now_timestamp - random.randint(1, 86400)}.{self._generate_gcl_id()}',
             'mousestats_vi': ''.join(random.choices('abcdef0123456789', k=20)),
+            'mousestats_si': ''.join(random.choices('abcdef0123456789', k=20)),
             '_tt_enable_cookie': '1',
-            '_ttp': ''.join(random.choices('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', k=27)),
+            '_ttp': ''.join(random.choices('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', k=27)),
             '_ym_uid': f'{now_timestamp}{random.randint(100000000, 999999999)}',
             '_ym_d': str(now_timestamp - random.randint(0, 86400)),
             '_gid': gid,
-            '_clck': f'{random.randint(10000, 99999)}%7C2%7C{random.choice(["fnc", "fnd", "fne"])}%7C0%7C{random.randint(1000, 9999)}',
+            '_clck': f'{random.randint(10000, 99999)}%7C2%7C{random.choice(["fnc", "fnd", "fne", "fni", "fnh"])}%7C0%7C{random.randint(1000, 9999)}',
             '_ym_isad': str(random.randint(1, 2)),
             '__cfruid': hashlib.sha1(f'{session_id}{now_timestamp}'.encode()).hexdigest()[:32] + f'-{now_timestamp}',
             '_ym_visorc': random.choice(['w', 'b']),
             '_ga': ga_id,
+        }
+        
+        # COOKIES BẢO VỆ CLOUDFLARE - Quan trọng cho bypass
+        cloudflare_cookies = {
+            '__cf_bm': self._generate_cf_bm(),
+            'cf_clearance': self._generate_cf_clearance(),
+            '_cfuvid': self._generate_cfuvid(),
+        }
+        cookies.update(cloudflare_cookies)
+        
+        # COOKIES SESSION VÀ TRACKING - Tăng tính thật
+        session_cookies = {
+            'PHPSESSID': hashlib.md5(f'{random_id}{now_timestamp}'.encode()).hexdigest(),
+            'JSESSIONID': ''.join(random.choices('ABCDEF0123456789', k=32)),
+            'session_id': session_id,
+            'device_id': str(uuid.uuid4()),
+            'visitor_id': str(random.randint(1000000, 9999999)),
+            'user_id': str(random.randint(100000000, 999999999)),
+            'client_id': str(uuid.uuid4()),
+        }
+        cookies.update(session_cookies)
+        
+        # COOKIES ANALYTICS - Nhiều nhà cung cấp khác nhau
+        analytics_cookies = {
             'ec_png_utm': str(uuid.uuid4()),
             'ec_png_client': 'false',
             'ec_png_client_utm': 'null',
@@ -609,22 +714,52 @@ class SuperRandomHeaders:
             'ec_etag_client': 'false',
             'ec_etag_utm': str(uuid.uuid4()),
             'ec_etag_client_utm': 'null',
-            '_clsk': f'{random.choice(["1kt5hyl", "2mn8kpq", "3po9lrx"])}%7C{now_timestamp * 1000}%7C{random.randint(1, 5)}%7C1%7Cx.clarity.ms%2Fcollect',
+            '_clsk': f'{random.choice(["1kt5hyl", "2mn8kpq", "3po9lrx", "g7wdb4", "1q6ggsm"])}%7C{now_timestamp * 1000}%7C{random.randint(1, 5)}%7C1%7C{random.choice(["x.clarity.ms", "p.clarity.ms", "v.clarity.ms"])}%2Fcollect',
             '_ga_EBK41LH7H5': f'GS1.1.{now_timestamp - random.randint(1, 86400)}.{random.randint(1, 10)}.{random.randint(0, 1)}.{now_timestamp}.{random.randint(1, 99)}.0.0',
+            '_ga_KCGG79N4SY': f'GS1.1.{now_timestamp - random.randint(1, 86400)}.{random.randint(1, 5)}.{random.randint(0, 1)}.{now_timestamp}.0.0.0',
             'uid': str(uuid.uuid4()),
             'client': 'false',
             'client_utm': 'null',
+            # Hotjar tracking
+            '_hjSessionUser': self._generate_hj_session_user(),
+            '_hjSession': self._generate_hj_session(),
+            '_hjIncludedInSessionSample': str(random.randint(0, 1)),
+            '_hjFirstSeen': '1',
+            '_hjAbsoluteSessionInProgress': str(random.randint(0, 1)),
         }
+        cookies.update(analytics_cookies)
         
-        xsrf_token = self._generate_laravel_token()
-        session_token = self._generate_laravel_token()
-        utm_token = self._generate_laravel_token()
+        # COOKIES FRAMEWORK - Laravel, PHP, etc.
+        framework_cookies = {
+            'XSRF-TOKEN': self._generate_laravel_token(),
+            'sessionid': self._generate_laravel_token(),
+            'utm_uid': self._generate_laravel_token(),
+            'laravel_session': ''.join(random.choices('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', k=40)),
+            '_token': self._generate_csrf_token(),
+        }
+        cookies.update(framework_cookies)
         
-        cookies.update({
-            'XSRF-TOKEN': xsrf_token,
-            'sessionid': session_token,
-            'utm_uid': utm_token
-        })
+        # COOKIES ĐỘC QUYỀN CHO TỪNG LOẠI TRANG
+        specialized_cookies = {
+            # E-commerce
+            'cart_token': str(uuid.uuid4()),
+            'wishlist_id': str(random.randint(100000, 999999)),
+            'recently_viewed': '%7B%7D',  # {}
+            'product_data_storage': '%7B%7D',
+            'compare_products': 'null',
+            
+            # Banking/Finance  
+            'secure_token': hashlib.sha256(f'{random_id}{now_timestamp}'.encode()).hexdigest()[:32],
+            'auth_token': ''.join(random.choices('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', k=64)),
+            'transaction_id': str(uuid.uuid4()),
+            
+            # Mobile/App simulation
+            'app_version': random.choice(['1.0.0', '1.2.3', '2.1.0', '3.0.1']),
+            'device_token': ''.join(random.choices('abcdef0123456789', k=64)),
+            'push_token': '',
+            'install_id': str(uuid.uuid4()),
+        }
+        cookies.update(specialized_cookies)
         
         return cookies
     
@@ -726,8 +861,46 @@ class SuperRandomHeaders:
         data = f"SFMyNTY.g3QAAAACbQAAABBvdHBfbG9naW5fcGFzc2VkZAAFZmFsc2VtAAAABXBob25lbQAAAAs4NDM5NTI3MTQwMg"
         return data + "." + ''.join(random.choices('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', k=43))
     
+    def _generate_cf_bm(self):
+        """Generate Cloudflare __cf_bm cookie"""
+        return ''.join(random.choices('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', k=43)) + f'-{int(time.time())}-0-1-{random.randint(100000000, 999999999)}'
+    
+    def _generate_cf_clearance(self):
+        """Generate Cloudflare clearance cookie"""
+        return ''.join(random.choices('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', k=32)) + f'-{int(time.time())}-0-{random.randint(1, 3)}-' + ''.join(random.choices('abcdef0123456789', k=8)) + '.' + ''.join(random.choices('abcdef0123456789', k=8)) + '.' + ''.join(random.choices('abcdef0123456789', k=8)) + f'-0.2.{int(time.time())}'
+    
+    def _generate_cfuvid(self):
+        """Generate Cloudflare _cfuvid cookie"""
+        return ''.join(random.choices('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', k=43)) + f'-{int(time.time() * 1000)}-0-604800000'
+    
+    def _generate_gcl_id(self):
+        """Generate Google GCL ID"""
+        return 'CjwKCAjw' + ''.join(random.choices('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', k=60))
+    
+    def _generate_hj_session_user(self):
+        """Generate Hotjar session user"""
+        import base64
+        data = {
+            "id": str(uuid.uuid4()),
+            "created": int(time.time() * 1000),
+            "existing": random.choice([True, False])
+        }
+        json_str = json.dumps(data, separators=(',', ':'))
+        return base64.b64encode(json_str.encode()).decode()
+    
+    def _generate_hj_session(self):
+        """Generate Hotjar session"""
+        import base64
+        data = {
+            "id": str(uuid.uuid4()),
+            "created": int(time.time() * 1000),
+            "inSample": random.choice([True, False])
+        }
+        json_str = json.dumps(data, separators=(',', ':'))
+        return base64.b64encode(json_str.encode()).decode()
+    
     def generate_realistic_headers(self):
-        """Generate super realistic headers"""
+        """Generate super realistic headers - TĂNG CƯỜNG BẢO VỆ ẨN DANH"""
         user_agent = random.choice(self.user_agents)
         accept_language = random.choice(self.accept_languages)
         platform_name, platform_detail, sec_platform = random.choice(self.platforms)
@@ -749,16 +922,18 @@ class SuperRandomHeaders:
         else:
             sec_ch_ua = f'"Not/A)Brand";v="8", "Chromium";v="{chrome_version}"'
         
+        # HEADERS CƠ BẢN - Luôn có
         headers = {
             'accept': random.choice([
                 '*/*',
                 'application/json, text/plain, */*',
-                'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8'
+                'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+                'application/json, text/javascript, */*; q=0.01'
             ]),
             'accept-language': accept_language,
             'cache-control': random.choice([
                 'no-cache',
-                'no-store',
+                'no-store', 
                 'max-age=0',
                 'no-cache, no-store, must-revalidate'
             ]),
@@ -776,8 +951,8 @@ class SuperRandomHeaders:
             'x-requested-with': 'XMLHttpRequest',
         }
         
-        # Thêm random headers để tăng tính realistic
-        optional_headers = {
+        # HEADERS BẢO VỆ - Tấm chắn ẩn danh
+        defensive_headers = {
             'dnt': random.choice(['1', '0']),
             'upgrade-insecure-requests': '1',
             'accept-encoding': random.choice([
@@ -786,14 +961,78 @@ class SuperRandomHeaders:
                 'gzip, deflate, br, zstd'
             ]),
             'connection': random.choice(['keep-alive', 'close']),
+            # IP masking headers
+            'x-forwarded-for': self._generate_fake_ip(),
+            'x-real-ip': self._generate_fake_ip(),
+            'x-client-ip': self._generate_fake_ip(),
+            'x-originating-ip': self._generate_fake_ip(),
+            # Device fingerprint headers
+            'x-device-id': str(uuid.uuid4()),
+            'x-session-id': hashlib.md5(f'{random.randint(1000000, 9999999)}{time.time()}'.encode()).hexdigest(),
+            'x-request-signature': hashlib.sha256(f'{time.time()}{random.randint(1000, 9999)}'.encode()).hexdigest()[:32],
+            'x-api-version': random.choice(['1.0', '1.1', '2.0', '3.0']),
+            'x-client-version': random.choice(['1.0.0', '1.2.3', '2.1.0']),
+            'x-app-version': random.choice(['1.0.0', '1.2.3', '2.1.0']),
+            'x-platform': platform_name.lower(),
+            'x-os-version': random.choice(['10.0', '11.0', '12.0', '13.0', '14.0']),
+            'x-device-model': random.choice(['Desktop', 'Mobile', 'Tablet']),
+            'x-screen-resolution': f'{random.choice([1920, 1366, 1440, 1536])}x{random.choice([1080, 768, 900, 864])}',
+            # Anti-fingerprinting headers
+            'x-timezone': random.choice(['+07:00', '+08:00', '+09:00']),
+            'x-language': random.choice(['vi-VN', 'en-US', 'zh-CN']),
+            'x-currency': random.choice(['VND', 'USD', 'EUR']),
         }
         
-        # Randomly add some optional headers
-        for key, value in optional_headers.items():
+        # HEADERS FRAMEWORK-SPECIFIC
+        framework_headers = {
+            'X-CSRF-TOKEN': self.generate_csrf_token(),
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-XSRF-TOKEN': self.generate_csrf_token(),
+            'authorization': f'Bearer {self._generate_bearer_token()}',
+            'x-auth-token': self._generate_auth_token(),
+        }
+        
+        # HEADERS ĐẶC BIỆT CHO MOBILE/APP
+        mobile_headers = {
+            'product': random.choice(['VIETTELPAY', 'MOMO', 'ZALOPAY']),
+            'authority-party': 'APP',
+            'channel': random.choice(['APP', 'WEB', 'MOBILE']),
+            'type-os': random.choice(['android', 'ios', 'web']),
+            'app-version': random.choice(['5.1.4', '6.0.1', '7.2.3']),
+            'os-version': random.choice(['10', '11', '12', '13', '14']),
+            'imei': 'VTP_' + ''.join(random.choices('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', k=32)),
+            'x-request-id': time.strftime('%Y%m%d%H%M%S'),
+            'device-id': str(uuid.uuid4()),
+            'client-id': 'vKyPNd1iWHodQVknxcvZoWz74295wnk8',
+            'x-did': 'ABF6AD8B2ACE7D0E',
+        }
+        
+        # Merge tất cả headers với tỷ lệ ngẫu nhiên
+        for key, value in defensive_headers.items():
             if random.random() > 0.3:  # 70% chance to include
                 headers[key] = value
         
+        for key, value in framework_headers.items():
+            if random.random() > 0.5:  # 50% chance to include
+                headers[key] = value
+                
+        for key, value in mobile_headers.items():
+            if random.random() > 0.7:  # 30% chance to include
+                headers[key] = value
+        
         return headers
+    
+    def _generate_fake_ip(self):
+        """Generate fake IP address"""
+        return f"{random.randint(1, 255)}.{random.randint(1, 255)}.{random.randint(1, 255)}.{random.randint(1, 255)}"
+    
+    def _generate_bearer_token(self):
+        """Generate realistic bearer token"""
+        return 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.' + ''.join(random.choices('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', k=200)) + '.' + ''.join(random.choices('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', k=43))
+    
+    def _generate_auth_token(self):
+        """Generate auth token"""
+        return ''.join(random.choices('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', k=64))
     
     def generate_csrf_token(self):
         """Generate realistic CSRF token"""
