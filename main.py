@@ -3406,7 +3406,7 @@ def run(phone, i):
         ss0, ss1, ss2, ss4, ss7, ss8, ss9, ss10, ss11, ss12, ss13, ss14, ss15, ss17, ss18, ss19, 
         ss20, ss21, ss22, ss23, ss24, ss25, ss26, ss27, ss29, ss30, ss31, ss32, ss33, ss34, 
         ss7, ss8, ss9, ss10, ss11, ss12, ss39, ss40, ss41, ss42, ss43, ss44, ss38, ss37,
-        sms25, sms26, sms27, sms28, sms29, sms30, sms31, sms32, sms33, sms37, sms7, 
+        sms25, sms26, sms27, sms29, sms30, sms31, sms32, sms33, sms37, sms7, 
         sms8, sms9, sms10, sms11, sms12, sms38, sms39, sms40, sms41, sms42, sms43, sms44, sms0,
         call2, call3, call6, call3, call3, call3, call4, sms0, call2, call3, call6, call3, call3, 
         call3, call4, call3, call2, call3, call7, sms0,
