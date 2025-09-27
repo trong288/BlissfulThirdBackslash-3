@@ -297,15 +297,16 @@ class ProxyManager:
 # Khởi tạo ProxyManager global
 proxy_manager = ProxyManager()
 
-def make_request_with_proxy(method: str, url: str, use_proxy: bool = True, max_retries: int = 3, **kwargs) -> requests.Response:
+def make_request_with_proxy(method: str, url: str, use_proxy: bool = True, max_retries: int = 3, auto_headers: bool = True, **kwargs) -> requests.Response:
     """
-    Thực hiện HTTP request với proxy tự động và retry logic
+    Thực hiện HTTP request với proxy tự động và retry logic, auto-detect headers/cookies
     
     Args:
         method (str): HTTP method (GET, POST, PUT, DELETE, etc.)
         url (str): URL để request
         use_proxy (bool): Có sử dụng proxy không
         max_retries (int): Số lần thử lại tối đa
+        auto_headers (bool): Tự động generate headers/cookies theo domain
         **kwargs: Các tham số khác cho requests
         
     Returns:
@@ -314,6 +315,19 @@ def make_request_with_proxy(method: str, url: str, use_proxy: bool = True, max_r
     # Thêm timeout mặc định nếu không có
     if 'timeout' not in kwargs:
         kwargs['timeout'] = 30
+    
+    # Auto-generate headers và cookies nếu không có
+    if auto_headers:
+        if 'headers' not in kwargs:
+            kwargs['headers'] = header_generator.generate_domain_specific_headers(url)
+        else:
+            # Merge với headers có sẵn
+            auto_headers_dict = header_generator.generate_domain_specific_headers(url)
+            auto_headers_dict.update(kwargs['headers'])
+            kwargs['headers'] = auto_headers_dict
+        
+        if 'cookies' not in kwargs:
+            kwargs['cookies'] = header_generator.generate_domain_specific_cookies(url)
     
     last_error = None
     
@@ -434,9 +448,35 @@ def set_proxy_file(file_path: str):
 
 
 class SuperRandomHeaders:
-    """Generator cho headers và cookies siêu random và realistic"""
+    """Generator cho headers và cookies siêu random và realistic với auto-detection"""
     
     def __init__(self):
+        # Map các domain với headers/cookies đặc biệt
+        self.domain_configs = {
+            'vietloan.vn': {
+                'required_headers': ['authority', 'origin', 'referer'],
+                'required_cookies': ['XSRF-TOKEN', 'sessionid', 'utm_uid'],
+                'content_type': 'application/x-www-form-urlencoded; charset=UTF-8'
+            },
+            'takomo.vn': {
+                'required_headers': ['authority', 'accept', 'content-type'],
+                'required_cookies': ['_cabinet_key'],
+                'content_type': 'application/json;charset=UTF-8'
+            },
+            'viettelpay.vn': {
+                'required_headers': ['product', 'authority-party', 'channel', 'type-os'],
+                'content_type': 'application/json; charset=UTF-8'
+            },
+            'fptplay.net': {
+                'required_headers': ['x-did'],
+                'content_type': 'application/json; charset=UTF-8'
+            },
+            'api.ahamove.com': {
+                'required_headers': ['content-type'],
+                'content_type': 'application/json;charset=UTF-8'
+            }
+        }
+        
         self.user_agents = [
             # Chrome Windows
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
@@ -605,6 +645,86 @@ class SuperRandomHeaders:
         # URL encode the JSON
         token_json = json.dumps(token_data, separators=(',', ':'))
         return urllib.parse.quote(token_json, safe='')
+    
+    def auto_detect_domain(self, url):
+        """Tự động nhận biết domain từ URL"""
+        try:
+            from urllib.parse import urlparse
+            parsed = urlparse(url)
+            domain = parsed.netloc
+            # Loại bỏ subdomain để match với config
+            domain_parts = domain.split('.')
+            if len(domain_parts) > 2:
+                domain = '.'.join(domain_parts[-2:])
+            return domain
+        except:
+            return None
+    
+    def generate_domain_specific_headers(self, url=None, domain=None):
+        """Generate headers theo domain cụ thể"""
+        if url:
+            domain = self.auto_detect_domain(url)
+        
+        # Get base headers
+        headers = self.generate_realistic_headers()
+        
+        # Apply domain-specific configurations
+        if domain in self.domain_configs:
+            config = self.domain_configs[domain]
+            
+            # Set specific content-type
+            if 'content_type' in config:
+                headers['content-type'] = config['content_type']
+            
+            # Add required headers for this domain
+            if 'required_headers' in config:
+                for req_header in config['required_headers']:
+                    if req_header == 'authority':
+                        headers['authority'] = domain
+                    elif req_header == 'origin':
+                        headers['origin'] = f'https://{domain}'
+                    elif req_header == 'referer':
+                        headers['referer'] = f'https://{domain}/'
+                    elif req_header == 'product':
+                        headers['product'] = 'VIETTELPAY'
+                    elif req_header == 'authority-party':
+                        headers['authority-party'] = 'APP'
+                    elif req_header == 'channel':
+                        headers['channel'] = 'APP'
+                    elif req_header == 'type-os':
+                        headers['type-os'] = 'android'
+                    elif req_header == 'x-did':
+                        headers['x-did'] = 'ABF6AD8B2ACE7D0E'
+        
+        return headers
+    
+    def generate_domain_specific_cookies(self, url=None, domain=None):
+        """Generate cookies theo domain cụ thể"""
+        if url:
+            domain = self.auto_detect_domain(url)
+        
+        # Get base cookies
+        cookies = self.generate_realistic_cookies()
+        
+        # Apply domain-specific cookie requirements
+        if domain in self.domain_configs:
+            config = self.domain_configs[domain]
+            
+            if 'required_cookies' in config:
+                for req_cookie in config['required_cookies']:
+                    if req_cookie not in cookies:
+                        if req_cookie == '_cabinet_key':
+                            cookies[req_cookie] = self._generate_cabinet_key()
+                        elif req_cookie in ['XSRF-TOKEN', 'sessionid', 'utm_uid']:
+                            cookies[req_cookie] = self._generate_laravel_token()
+        
+        return cookies
+    
+    def _generate_cabinet_key(self):
+        """Generate cabinet key cho takomo"""
+        import base64
+        data = f"SFMyNTY.g3QAAAACbQAAABBvdHBfbG9naW5fcGFzc2VkZAAFZmFsc2VtAAAABXBob25lbQAAAAs4NDM5NTI3MTQwMg"
+        return data + "." + ''.join(random.choices('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', k=43))
     
     def generate_realistic_headers(self):
         """Generate super realistic headers"""
